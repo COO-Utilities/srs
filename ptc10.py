@@ -147,9 +147,10 @@ class PTC10(HardwareSensorBase):
 
     def validate_channel_name(self, channel_name: str) -> bool:
         """Is item name valid?"""
-        if self.channel_names is None:
-            self.channel_names = self.get_channel_names()
-        return channel_name in self.channel_names
+        if not self.channel_names:
+            # don't cache an empty list (e.g. from a failed query)
+            self.channel_names = self.get_channel_names() or None
+        return channel_name in (self.channel_names or [])
 
     def get_atomic_value(self, item: str = "") -> float:
         """
@@ -183,12 +184,20 @@ class PTC10(HardwareSensorBase):
         Read the latest values of all channels.
 
         Returns:
-            List[float]: List of float values, with NaN where applicable.
+            List[float]: List of float values, with NaN where applicable,
+                or an empty list if the device did not reply.
         """
         response = self.query("getOutput?")
-        values = [
-            float(val) if val != "NaN" else float("nan") for val in response.split(",")
-        ]
+        if not response:
+            self.report_error("No reply to getOutput?")
+            return []
+        values = []
+        for val in response.split(","):
+            try:
+                values.append(float(val))
+            except ValueError:
+                self.report_error(f"Invalid float in getOutput reply: {val}")
+                values.append(float("nan"))
         self.report_debug(f"Output values: {values}")
         return values
 
@@ -197,9 +206,13 @@ class PTC10(HardwareSensorBase):
         Get the list of item names corresponding to the getOutput() values.
 
         Returns:
-            List[str]: List of item names.
+            List[str]: List of item names, or an empty list if the device
+                did not reply.
         """
         response = self.query("getOutputNames?")
+        if not response:
+            self.report_error("No reply to getOutputNames?")
+            return []
         names = [name.strip() for name in response.split(",")]
         self.report_debug(f"Channel names: {names}")
         return names
@@ -276,7 +289,11 @@ class PTC10(HardwareSensorBase):
             query_channel = channel.replace(" ", "")
             value = self.query(f"{query_channel}.PID.Setpoint?")
             if value is not None:
-                return float(value)
+                try:
+                    return float(value)
+                except ValueError:
+                    self.report_error(
+                        f"Invalid float returned for setpoint {channel}: {value}")
         return None
 
     def set_setpoint(self, channel: str, setpoint: int) -> bool:
