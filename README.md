@@ -1,5 +1,7 @@
 # PTC10 Python Interface
 
+[![TeamCity](https://img.shields.io/github/checks-status/COO-Utilities/srs/main?label=TeamCity)](http://plum.caltech.edu:8112/buildConfiguration/CooUtilities_srs) [![version](https://img.shields.io/github/v/tag/COO-Utilities/srs?sort=semver&label=version)](https://github.com/COO-Utilities/srs/tags) ![python](https://img.shields.io/badge/python-%E2%89%A53.10-blue) <!-- teamcity-status -->
+
 A low level library for communicating with the **Stanford Research Systems PTC10 Programmable Temperature Controller** via Ethernet.
 
 ## Features
@@ -13,7 +15,7 @@ A low level library for communicating with the **Stanford Research Systems PTC10
 
 ## Requirements
 
-- Python 3.8+
+- Python 3.10+
 - Install base class from https://github.com/COO-Utilities/hardware_device_base
 
 ## Installation
